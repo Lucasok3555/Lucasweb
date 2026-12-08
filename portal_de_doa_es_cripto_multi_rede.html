@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal de Doações Cripto | Solana • Bitcoin • Ethereum</title>
+    <!-- Tailwind CSS para estilização moderna e responsiva -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fonte Inter para legibilidade superior -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <!-- Biblioteca QRCode.js para geração instantânea de QR Codes universais -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- Ethers.js para interação universal com carteiras Ethereum (EVM) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.7.0/ethers.umd.min.js"></script>
+    <!-- Solana Web3.js para interação universal com carteiras Solana -->
+    <script src="https://unpkg.com/@solana/web3.js@latest/lib/index.iife.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        dark: {
+                            900: '#09090b',
+                            800: '#121216',
+                            700: '#1c1c22',
+                            600: '#27272f'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-dark-900 text-zinc-100 min-h-screen flex flex-col justify-between antialiased selection:bg-indigo-500 selection:text-white">
+
+    <!-- Fundo decorativo com gradientes sutis -->
+    <div class="fixed inset-0 overflow-hidden pointer-events-none z-0">
+        <div id="glow-orb-1" class="absolute -top-40 -left-40 w-96 h-96 bg-purple-600/20 rounded-full blur-3xl transition-colors duration-700"></div>
+        <div id="glow-orb-2" class="absolute top-1/2 -right-40 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl transition-colors duration-700"></div>
+    </div>
+
+    <!-- Cabeçalho -->
+    <header class="relative z-10 border-b border-zinc-800/80 bg-dark-900/70 backdrop-blur-md">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-500 via-purple-500 to-emerald-400 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">CryptoDonate</h1>
+                    <p class="text-xs text-zinc-400">Suporte Multi-Chain Universal</p>
+                </div>
+            </div>
+
+            <!-- Badge de Status de Carteira Conectada -->
+            <div id="wallet-status-badge" class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-dark-800 border border-zinc-700/80 text-xs text-zinc-300">
+                <span id="status-dot" class="w-2 h-2 rounded-full bg-zinc-500"></span>
+                <span id="status-text">Pronto para qualquer carteira</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Conteúdo Principal -->
+    <main class="relative z-10 flex-grow max-w-3xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12">
+        
+        <!-- Título e Introdução -->
+        <div class="text-center mb-8">
+            <span class="inline-block px-3 py-1 mb-3 text-xs font-medium tracking-wider uppercase rounded-full bg-zinc-800/90 text-zinc-300 border border-zinc-700/60">
+                Contribuição Direta & Descentralizada
+            </span>
+            <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white mb-3">
+                Apoie com Criptomoedas
+            </h2>
+            <p class="text-sm sm:text-base text-zinc-400 max-w-xl mx-auto">
+                Escolha a rede de sua preferência abaixo. Utilize o QR Code universal, copie o endereço oficial ou conecte diretamente sua carteira (Phantom, MetaMask, Trust, Ledger, etc.).
+            </p>
+        </div>
+
+        <!-- Card Principal de Doação -->
+        <div class="bg-dark-800/90 backdrop-blur-xl border border-zinc-800 rounded-3xl shadow-2xl overflow-hidden">
+            
+            <!-- Seletor de Rede (Tabs) -->
+            <div class="grid grid-cols-3 border-b border-zinc-800 bg-dark-900/50 p-1.5 gap-1.5" role="tablist">
+                <!-- Aba Solana -->
+                <button onclick="selectNetwork('solana')" id="tab-solana" role="tab"
+                    class="flex items-center justify-center gap-2 py-3 px-2 sm:px-4 rounded-2xl font-semibold text-sm transition-all duration-200 bg-dark-700 text-white shadow-sm ring-1 ring-purple-500/50">
+                    <!-- Ícone Solana SVG -->
+                    <svg class="w-5 h-5 shrink-0" viewBox="0 0 397.7 311.7" fill="none">
+                        <linearGradient id="solGrad1" x1="360.8" y1="351.4" x2="141.2" y2="-69.2" gradientUnits="userSpaceOnUse">
+                            <stop offset="0" stop-color="#00FFA3"/>
+                            <stop offset="1" stop-color="#DC1FFF"/>
+                        </linearGradient>
+                        <path fill="url(#solGrad1)" d="M64.6 237.9c2.4-2.4 5.7-3.8 9.2-3.8h317.4c5.8 0 8.7 7 4.6 11.1l-62.7 62.7c-2.4 2.4-5.7 3.8-9.2 3.8H6.5c-5.8 0-8.7-7-4.6-11.1l62.7-62.7zM64.6 3.8C67.1 1.4 70.4 0 73.8 0h317.4c5.8 0 8.7 7 4.6 11.1l-62.7 62.7c-2.4 2.4-5.7 3.8-9.2 3.8H6.5c-5.8 0-8.7-7-4.6-11.1L64.6 3.8zm268.5 115.5c-2.4-2.4-5.7-3.8-9.2-3.8H6.5c-5.8 0-8.7 7-4.6 11.1l62.7 62.7c2.4 2.4 5.7 3.8 9.2 3.8h317.4c5.8 0 8.7-7 4.6-11.1l-62.7-62.7z"/>
+                    </svg>
+                    <span>Solana</span>
+                </button>
+
+                <!-- Aba Bitcoin -->
+                <button onclick="selectNetwork('bitcoin')" id="tab-bitcoin" role="tab"
+                    class="flex items-center justify-center gap-2 py-3 px-2 sm:px-4 rounded-2xl font-semibold text-sm transition-all duration-200 text-zinc-400 hover:text-zinc-200 hover:bg-dark-700/50">
+                    <!-- Ícone Bitcoin SVG -->
+                    <svg class="w-5 h-5 shrink-0 text-amber-500" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1.41 14.09v1.91h-1.5v-1.88c-.49-.02-.99-.08-1.47-.16v1.99h-1.5v-2.12c-.63-.15-1.26-.34-1.85-.57l.48-1.48c.56.22 1.25.43 1.97.53.92.13 1.66-.11 1.81-.76.14-.62-.31-1.02-1.43-1.42-1.47-.52-2.47-1.18-2.2-2.55.23-1.15 1.15-1.92 2.42-2.14V5.5h1.5v1.83c.43.02.86.07 1.28.14V5.5h1.5v2.07c.52.12 1.01.28 1.44.45l-.44 1.43c-.45-.18-1.02-.36-1.64-.45-.86-.12-1.42.16-1.53.68-.11.55.34.89 1.54 1.33 1.58.57 2.33 1.32 2.06 2.66-.25 1.22-1.21 2.02-2.61 2.22z"/>
+                    </svg>
+                    <span>Bitcoin</span>
+                </button>
+
+                <!-- Aba Ethereum -->
+                <button onclick="selectNetwork('ethereum')" id="tab-ethereum" role="tab"
+                    class="flex items-center justify-center gap-2 py-3 px-2 sm:px-4 rounded-2xl font-semibold text-sm transition-all duration-200 text-zinc-400 hover:text-zinc-200 hover:bg-dark-700/50">
+                    <!-- Ícone Ethereum SVG -->
+                    <svg class="w-5 h-5 shrink-0 text-indigo-400" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M11.944 17.97L4.58 13.62 11.943 24l7.37-10.38-7.372 4.35h.003zM12.056 0L4.69 12.223l7.365 4.354 7.365-4.35L12.056 0z"/>
+                    </svg>
+                    <span>Ethereum</span>
+                </button>
+            </div>
+
+            <!-- Corpo do Card -->
+            <div class="p-6 sm:p-8">
+                
+                <!-- Informações da Rede Selecionada -->
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-6">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h3 id="network-title" class="text-xl font-bold text-white">Rede Solana (SOL)</h3>
+                            <span id="network-standard" class="px-2.5 py-0.5 text-xs font-mono font-medium rounded-md bg-purple-500/15 text-purple-300 border border-purple-500/30">
+                                SPL / Base58
+                            </span>
+                        </div>
+                        <p id="network-desc" class="text-xs sm:text-sm text-zinc-400 mt-1">
+                            Transferências instantâneas e taxas praticamente nulas. Compatível com Phantom, Solflare, Backpack e Trust Wallet.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Grid: QR Code Universal + Formulário de Quantia & Endereço -->
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+                    
+                    <!-- Coluna Esquerda: QR Code Universal -->
+                    <div class="md:col-span-5 flex flex-col items-center justify-center bg-dark-900/80 border border-zinc-800 rounded-2xl p-5">
+                        <div class="bg-white p-3.5 rounded-2xl shadow-inner mb-3">
+                            <div id="qrcode-container" class="w-40 h-40 flex items-center justify-center"></div>
+                        </div>
+                        <span class="text-xs font-medium text-zinc-300 text-center">QR Code Padrão Universal</span>
+                        <span id="uri-preview" class="text-[11px] font-mono text-zinc-500 mt-1 truncate max-w-[180px]" title="URI Universal">
+                            solana:8L7tbK...
+                        </span>
+                    </div>
+
+                    <!-- Coluna Direita: Endereço Oficial & Valor da Doação -->
+                    <div class="md:col-span-7 space-y-5">
+                        
+                        <!-- Campo do Endereço Oficial (Somente leitura + Copiar) -->
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label class="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+                                    Endereço Oficial de Recebimento
+                                </label>
+                                <span class="text-[11px] text-emerald-400 flex items-center gap-1">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                    Verificado
+                                </span>
+                            </div>
+                            <div class="relative flex items-center">
+                                <input type="text" id="wallet-address-input" readonly
+                                    value="8L7tbK6mMne8S4Z7THRCtJrmVsXxEXrAAPySZYb63bWL"
+                                    class="w-full bg-dark-900 border border-zinc-700/90 rounded-xl py-3 pl-3.5 pr-24 font-mono text-xs sm:text-sm text-zinc-100 focus:outline-none focus:border-purple-500 select-all">
+                                <button onclick="copyAddress()" id="copy-btn"
+                                    class="absolute right-1.5 px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-medium transition-colors flex items-center gap-1.5 border border-zinc-700">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                                    </svg>
+                                    <span id="copy-btn-text">Copiar</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Campo de Quantia Opcional (Atualiza QR Code e Transação Direta) -->
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label for="amount-input" class="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+                                    Quantia para Enviar (<span id="currency-symbol">SOL</span>)
+                                </label>
+                                <!-- Atalhos rápidos de valor -->
+                                <div id="quick-amounts" class="flex gap-1.5">
+                                    <!-- Preenchido via JS conforme a moeda -->
+                                </div>
+                            </div>
+                            <div class="relative flex items-center">
+                                <input type="number" id="amount-input" step="any" min="0" placeholder="0.00 (Opcional)"
+                                    oninput="updateQRCode()"
+                                    class="w-full bg-dark-900 border border-zinc-700/90 rounded-xl py-3 px-3.5 font-mono text-sm text-white placeholder-zinc-600 focus:outline-none focus:ring-2 focus:ring-purple-500/40 focus:border-purple-500 transition-all">
+                                <span id="input-ticker" class="absolute right-3.5 text-xs font-bold text-zinc-400">SOL</span>
+                            </div>
+                        </div>
+
+                        <!-- Botões de Ação Universal -->
+                        <div class="pt-1 space-y-2.5">
+                            <!-- Botão Principal: Conectar e Enviar via Carteira Web3 / Extensão -->
+                            <button onclick="sendWithConnectedWallet()" id="primary-action-btn"
+                                class="w-full py-3.5 px-4 rounded-xl font-semibold text-sm text-white bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 shadow-lg shadow-purple-600/20 transition-all flex items-center justify-center gap-2 cursor-pointer">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                                </svg>
+                                <span id="primary-btn-text">Conectar Carteira & Enviar SOL</span>
+                            </button>
+
+                            <!-- Botão Secundário: Abrir App de Carteira Universal (Deep Link URI BIP-21 / EIP-681 / Solana Pay) -->
+                            <a id="universal-wallet-link" href="solana:8L7tbK6mMne8S4Z7THRCtJrmVsXxEXrAAPySZYb63bWL"
+                                class="w-full py-2.5 px-4 rounded-xl font-medium text-xs sm:text-sm text-zinc-300 bg-dark-700/80 hover:bg-dark-700 border border-zinc-700/80 transition-all flex items-center justify-center gap-2">
+                                <svg class="w-4 h-4 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
+                                </svg>
+                                <span>Abrir no Aplicativo de Carteira (Mobile / Desktop)</span>
+                            </a>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- Seção Explicativa sobre Formatos Universais de Carteira -->
+                <div class="mt-8 pt-6 border-t border-zinc-800/80">
+                    <div class="bg-dark-900/60 rounded-2xl p-4 border border-zinc-800/80">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-zinc-300 mb-2 flex items-center gap-1.5">
+                            <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            Compatibilidade Universal de Carteiras
+                        </h4>
+                        <p id="wallet-format-info" class="text-xs text-zinc-400 leading-relaxed">
+                            Este endereço utiliza criptografia <strong>Ed25519 (Base58)</strong> nativo da rede Solana. Ele é reconhecido universalmente por carteiras de extensão (Phantom, Solflare, Backpack), carteiras mobile multi-chain (Trust Wallet, Exodus, Coinbase Wallet) e carteiras de hardware (Ledger, Trezor).
+                        </p>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Caixa de Feedback / Notificação Dinâmica (Substitui alert()) -->
+        <div id="feedback-box" class="hidden mt-6 p-4 rounded-2xl border text-sm transition-all">
+            <div class="flex items-start gap-3">
+                <div id="feedback-icon" class="shrink-0 mt-0.5"></div>
+                <div class="flex-grow">
+                    <h5 id="feedback-title" class="font-semibold"></h5>
+                    <p id="feedback-message" class="text-xs mt-1 opacity-90 break-all"></p>
+                </div>
+                <button onclick="hideFeedback()" class="text-zinc-400 hover:text-white">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Rodapé -->
+    <footer class="relative z-10 border-t border-zinc-800/60 py-6 text-center text-xs text-zinc-500">
+        <div class="max-w-4xl mx-auto px-4">
+            <p>Todas as doações são enviadas diretamente para os endereços públicos verificados sem intermediários.</p>
+            <p class="mt-1 text-zinc-600">Sempre confira os primeiros e últimos caracteres do endereço antes de confirmar na sua carteira.</p>
+        </div>
+    </footer>
+
+    <!-- Lógica Completa da Aplicação -->
+    <script>
+        // Configuração oficial das redes e endereços solicitados
+        const NETWORKS = {
+            solana: {
+                id: 'solana',
+                name: 'Rede Solana (SOL)',
+                ticker: 'SOL',
+                address: '8L7tbK6mMne8S4Z7THRCtJrmVsXxEXrAAPySZYb63bWL',
+                standard: 'Ed25519 / Base58',
+                uriScheme: 'solana',
+                desc: 'Transferências instantâneas e taxas praticamente nulas. Compatível com Phantom, Solflare, Backpack e Trust Wallet.',
+                formatInfo: 'Este endereço utiliza criptografia <strong>Ed25519 (Base58)</strong> nativo da rede Solana. Ele é reconhecido universalmente por carteiras de extensão (Phantom, Solflare, Backpack), carteiras mobile multi-chain (Trust Wallet, Exodus, Coinbase Wallet), exchanges (Binance, Kraken) e carteiras de hardware (Ledger, Trezor).',
+                quickAmounts: ['0.1', '0.5', '1', '5'],
+                accentRing: 'ring-purple-500/50',
+                badgeClass: 'bg-purple-500/15 text-purple-300 border-purple-500/30',
+                btnGradient: 'from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 shadow-purple-600/20',
+                orb1: 'bg-purple-600/20',
+                orb2: 'bg-emerald-500/15'
+            },
+            bitcoin: {
+                id: 'bitcoin',
+                name: 'Rede Bitcoin (BTC)',
+                ticker: 'BTC',
+                address: 'bc1qtpvkahla4g6pn262ak9qrr27hjyskk6mcgp2cm',
+                standard: 'Native SegWit (Bech32)',
+                uriScheme: 'bitcoin',
+                desc: 'A rede descentralizada mais segura do mundo. Endereço SegWit nativo (bc1q) para menores taxas de rede.',
+                formatInfo: 'Este endereço utiliza o formato moderno <strong>Native SegWit (Bech32 - prefixo bc1q)</strong>. É suportado universalmente por todas as carteiras modernas: BlueWallet, Electrum, Trust Wallet, Exodus, Ledger, Trezor e todas as corretoras globais, garantindo taxas de transação mais baixas.',
+                quickAmounts: ['0.0005', '0.001', '0.005', '0.01'],
+                accentRing: 'ring-amber-500/50',
+                badgeClass: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+                btnGradient: 'from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 shadow-amber-500/20',
+                orb1: 'bg-amber-500/20',
+                orb2: 'bg-orange-600/10'
+            },
+            ethereum: {
+                id: 'ethereum',
+                name: 'Rede Ethereum (ETH)',
+                ticker: 'ETH',
+                address: '0xcE3974352A082262B641511AF90e3ABFbC01B6E3',
+                standard: 'ERC-20 / EVM (Hex)',
+                uriScheme: 'ethereum',
+                desc: 'Rede líder em contratos inteligentes. Compatível com MetaMask, Rabby, Rainbow, Coinbase Wallet e redes EVM.',
+                formatInfo: 'Este endereço utiliza o padrão universal <strong>EVM Hexadecimal (EIP-55 Checksum - prefixo 0x)</strong>. Além da rede principal Ethereum (Mainnet), este mesmo formato de carteira é compatível com qualquer carteira Web3 (MetaMask, Rabby, Trust Wallet, Ledger) e redes Layer 2 compatíveis.',
+                quickAmounts: ['0.01', '0.05', '0.1', '0.5'],
+                accentRing: 'ring-indigo-500/50',
+                badgeClass: 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30',
+                btnGradient: 'from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 shadow-indigo-600/20',
+                orb1: 'bg-indigo-600/20',
+                orb2: 'bg-blue-500/15'
+            }
+        };
+
+        let currentNetwork = 'solana';
+        let qrCodeInstance = null;
+
+        // Inicializa a página ao carregar
+        window.addEventListener('DOMContentLoaded', () => {
+            selectNetwork('solana');
+        });
+
+        // Alterna entre Solana, Bitcoin e Ethereum
+        function selectNetwork(netKey) {
+            currentNetwork = netKey;
+            const net = NETWORKS[netKey];
+            hideFeedback();
+
+            // Atualiza estilo das abas
+            ['solana', 'bitcoin', 'ethereum'].forEach(key => {
+                const tab = document.getElementById(`tab-${key}`);
+                if (key === netKey) {
+                    tab.className = `flex items-center justify-center gap-2 py-3 px-2 sm:px-4 rounded-2xl font-semibold text-sm transition-all duration-200 bg-dark-700 text-white shadow-sm ring-1 ${net.accentRing}`;
+                } else {
+                    tab.className = `flex items-center justify-center gap-2 py-3 px-2 sm:px-4 rounded-2xl font-semibold text-sm transition-all duration-200 text-zinc-400 hover:text-zinc-200 hover:bg-dark-700/50`;
+                }
+            });
+
+            // Atualiza textos e metadados
+            document.getElementById('network-title').textContent = net.name;
+            const badge = document.getElementById('network-standard');
+            badge.textContent = net.standard;
+            badge.className = `px-2.5 py-0.5 text-xs font-mono font-medium rounded-md border ${net.badgeClass}`;
+
+            document.getElementById('network-desc').textContent = net.desc;
+            document.getElementById('wallet-address-input').value = net.address;
+            document.getElementById('currency-symbol').textContent = net.ticker;
+            document.getElementById('input-ticker').textContent = net.ticker;
+            document.getElementById('wallet-format-info').innerHTML = net.formatInfo;
+
+            // Limpa quantia anterior
+            document.getElementById('amount-input').value = '';
+
+            // Renderiza botões de quantia rápida
+            const quickContainer = document.getElementById('quick-amounts');
+            quickContainer.innerHTML = '';
+            net.quickAmounts.forEach(val => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.textContent = `${val}`;
+                btn.className = 'px-2 py-0.5 text-[11px] font-mono rounded bg-dark-700 hover:bg-zinc-700 text-zinc-300 border border-zinc-700/80 transition-colors';
+                btn.onclick = () => {
+                    document.getElementById('amount-input').value = val;
+                    updateQRCode();
+                };
+                quickContainer.appendChild(btn);
+            });
+
+            // Atualiza botão principal
+            const primaryBtn = document.getElementById('primary-action-btn');
+            primaryBtn.className = `w-full py-3.5 px-4 rounded-xl font-semibold text-sm text-white bg-gradient-to-r ${net.btnGradient} shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer`;
+            
+            if (netKey === 'bitcoin') {
+                document.getElementById('primary-btn-text').textContent = 'Abrir Carteira Bitcoin (BIP-21)';
+            } else {
+                document.getElementById('primary-btn-text').textContent = `Conectar Carteira & Enviar ${net.ticker}`;
+            }
+
+            // Atualiza cores de fundo
+            document.getElementById('glow-orb-1').className = `absolute -top-40 -left-40 w-96 h-96 ${net.orb1} rounded-full blur-3xl transition-colors duration-700`;
+            document.getElementById('glow-orb-2').className = `absolute top-1/2 -right-40 w-96 h-96 ${net.orb2} rounded-full blur-3xl transition-colors duration-700`;
+
+            // Gera o QR Code Universal
+            updateQRCode();
+        }
+
+        // Constrói a URI Universal (BIP-21 / Solana Pay / EIP-681) e atualiza o QR Code
+        function updateQRCode() {
+            const net = NETWORKS[currentNetwork];
+            const amountVal = parseFloat(document.getElementById('amount-input').value);
+            
+            let universalUri = `${net.uriScheme}:${net.address}`;
+            
+            if (!isNaN(amountVal) && amountVal > 0) {
+                if (currentNetwork === 'ethereum') {
+                    // Padrão EIP-681 usa valor em Wei (value=...)
+                    try {
+                        const weiValue = ethers.parseEther(amountVal.toString()).toString();
+                        universalUri = `ethereum:${net.address}?value=${weiValue}`;
+                    } catch (e) {
+                        universalUri = `ethereum:${net.address}`;
+                    }
+                } else {
+                    // Padrão BIP-21 (Bitcoin) e Solana Pay usam ?amount=
+                    universalUri = `${net.uriScheme}:${net.address}?amount=${amountVal}`;
+                }
+            }
+
+            // Atualiza o link universal e o preview
+            document.getElementById('universal-wallet-link').href = universalUri;
+            document.getElementById('uri-preview').textContent = universalUri;
+
+            // Limpa e desenha novo QR Code
+            const container = document.getElementById('qrcode-container');
+            container.innerHTML = '';
+            qrCodeInstance = new QRCode(container, {
+                text: universalUri,
+                width: 160,
+                height: 160,
+                colorDark: "#09090b",
+                colorLight: "#ffffff",
+                correctLevel: QRCode.CorrectLevel.M
+            });
+        }
+
+        // Copia o endereço para a área de transferência de forma compatível com iframes e mobile
+        function copyAddress() {
+            const input = document.getElementById('wallet-address-input');
+            input.select();
+            input.setSelectionRange(0, 99999);
+
+            try {
+                document.execCommand('copy');
+                const btnText = document.getElementById('copy-btn-text');
+                btnText.textContent = 'Copiado!';
+                showFeedback('success', 'Endereço Copiado!', `O endereço ${NETWORKS[currentNetwork].ticker} foi copiado para sua área de transferência.`);
+                
+                setTimeout(() => {
+                    btnText.textContent = 'Copiar';
+                }, 2500);
+            } catch (err) {
+                showFeedback('error', 'Erro ao copiar', 'Por favor, selecione o endereço manualmente e copie.');
+            }
+        }
+
+        // Integração Universal com Carteiras Web3 (Solana & Ethereum) e Deep Link (Bitcoin)
+        async function sendWithConnectedWallet() {
+            const net = NETWORKS[currentNetwork];
+            const amountInput = document.getElementById('amount-input').value.trim();
+            const amount = parseFloat(amountInput);
+
+            // Caso 1: Bitcoin (Abre protocolo universal BIP-21 ou instrui cópia)
+            if (currentNetwork === 'bitcoin') {
+                const uri = document.getElementById('universal-wallet-link').href;
+                window.location.href = uri;
+                showFeedback(
+                    'info',
+                    'Solicitação Bitcoin Iniciada',
+                    'Se você possui uma carteira Bitcoin instalada neste dispositivo, ela será aberta automaticamente. Caso contrário, escaneie o QR Code ou copie o endereço Native SegWit acima.'
+                );
+                return;
+            }
+
+            // Valida quantia antes de disparar transação Web3
+            if (isNaN(amount) || amount <= 0) {
+                showFeedback('warning', 'Informe uma quantia', `Digite o valor em ${net.ticker} que deseja doar antes de conectar a carteira.`);
+                document.getElementById('amount-input').focus();
+                return;
+            }
+
+            // Caso 2: Rede Solana (Phantom, Solflare, Backpack, Trust Wallet, etc.)
+            if (currentNetwork === 'solana') {
+                try {
+                    const provider = window.solana || window.phantom?.solana || window.solflare;
+                    if (!provider) {
+                        showFeedback(
+                            'warning',
+                            'Carteira Solana não detectada no navegador',
+                            'Nenhuma extensão Solana (Phantom, Solflare, Backpack) foi encontrada neste navegador. Use o QR Code ou o botão "Abrir no Aplicativo de Carteira" no celular.'
+                        );
+                        return;
+                    }
+
+                    updateWalletBadge(true, 'Conectando Solana...');
+                    const resp = await provider.connect();
+                    const senderPubKey = resp.publicKey;
+                    updateWalletBadge(true, `Conectado: ${senderPubKey.toString().slice(0, 4)}...${senderPubKey.toString().slice(-4)}`);
+
+                    // Cria transação na Mainnet Solana
+                    const connection = new solanaWeb3.Connection(solanaWeb3.clusterApiUrl('mainnet-beta'), 'confirmed');
+                    const recipientPubKey = new solanaWeb3.PublicKey(net.address);
+                    const lamports = Math.round(amount * solanaWeb3.LAMPORTS_PER_SOL);
+
+                    const transaction = new solanaWeb3.Transaction().add(
+                        solanaWeb3.SystemProgram.transfer({
+                            fromPubkey: senderPubKey,
+                            toPubkey: recipientPubKey,
+                            lamports: lamports,
+                        })
+                    );
+
+                    const { blockhash } = await connection.getLatestBlockhash();
+                    transaction.recentBlockhash = blockhash;
+                    transaction.feePayer = senderPubKey;
+
+                    const { signature } = await provider.signAndSendTransaction(transaction);
+                    
+                    showFeedback(
+                        'success',
+                        'Doação Solana Enviada com Sucesso!',
+                        `Hash da transação: ${signature}`
+                    );
+                } catch (err) {
+                    console.error(err);
+                    updateWalletBadge(false, 'Pronto para qualquer carteira');
+                    showFeedback(
+                        'error',
+                        'Transação Cancelada ou Erro',
+                        err.message || 'Não foi possível concluir o envio pela carteira Solana.'
+                    );
+                }
+            }
+
+            // Caso 3: Rede Ethereum (MetaMask, Rabby, Coinbase Wallet, Trust, etc. via EIP-1193)
+            if (currentNetwork === 'ethereum') {
+                try {
+                    if (!window.ethereum) {
+                        showFeedback(
+                            'warning',
+                            'Carteira Ethereum não detectada no navegador',
+                            'Nenhuma carteira Web3 (MetaMask, Rabby, Trust Wallet) foi encontrada neste navegador. Escaneie o QR Code pelo celular ou copie o endereço 0x.'
+                        );
+                        return;
+                    }
+
+                    updateWalletBadge(true, 'Conectando Ethereum...');
+                    const provider = new ethers.BrowserProvider(window.ethereum);
+                    await provider.send("eth_requestAccounts", []);
+                    const signer = await provider.getSigner();
+                    const userAddr = await signer.getAddress();
+                    updateWalletBadge(true, `Conectado: ${userAddr.slice(0, 6)}...${userAddr.slice(-4)}`);
+
+                    // Envia transação para o endereço oficial Ethereum
+                    const tx = await signer.sendTransaction({
+                        to: net.address,
+                        value: ethers.parseEther(amount.toString())
+                    });
+
+                    showFeedback(
+                        'success',
+                        'Doação Ethereum Enviada!',
+                        `Aguardando confirmação na rede. Hash: ${tx.hash}`
+                    );
+                } catch (err) {
+                    console.error(err);
+                    updateWalletBadge(false, 'Pronto para qualquer carteira');
+                    showFeedback(
+                        'error',
+                        'Transação Cancelada ou Erro',
+                        err.reason || err.message || 'Não foi possível concluir o envio pela carteira Ethereum.'
+                    );
+                }
+            }
+        }
+
+        // Atualiza o indicador visual no cabeçalho
+        function updateWalletBadge(connected, text) {
+            const dot = document.getElementById('status-dot');
+            const label = document.getElementById('status-text');
+            label.textContent = text;
+            if (connected) {
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+            } else {
+                dot.className = 'w-2 h-2 rounded-full bg-zinc-500';
+            }
+        }
+
+        // Exibe notificações elegantes na tela
+        function showFeedback(type, title, message) {
+            const box = document.getElementById('feedback-box');
+            const icon = document.getElementById('feedback-icon');
+            const titleEl = document.getElementById('feedback-title');
+            const msgEl = document.getElementById('feedback-message');
+
+            const styles = {
+                success: 'bg-emerald-950/60 border-emerald-500/40 text-emerald-200',
+                error: 'bg-rose-950/60 border-rose-500/40 text-rose-200',
+                warning: 'bg-amber-950/60 border-amber-500/40 text-amber-200',
+                info: 'bg-indigo-950/60 border-indigo-500/40 text-indigo-200'
+            };
+
+            const icons = {
+                success: '<svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>',
+                error: '<svg class="w-5 h-5 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>',
+                warning: '<svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>',
+                info: '<svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>'
+            };
+
+            box.className = `mt-6 p-4 rounded-2xl border text-sm transition-all ${styles[type]}`;
+            icon.innerHTML = icons[type];
+            titleEl.textContent = title;
+            msgEl.textContent = message;
+            box.classList.remove('hidden');
+        }
+
+        function hideFeedback() {
+            document.getElementById('feedback-box').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
